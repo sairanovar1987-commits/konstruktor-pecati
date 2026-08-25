@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конструктор круглой печати</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --ink: #1a5276;
+            --accent: #3498db;
+            --accent-dark: #2980b9;
+            --border: #d5dde5;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 12px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+            align-self: flex-start;
+        }
+
+        header {
+            background: var(--ink);
+            color: white;
+            padding: 10px 16px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 19px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            opacity: 0.85;
+        }
+
+        .app {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            align-items: flex-start;
+        }
+
+        .controls {
+            flex: 1;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        details.group {
+            background: #eef6fc;
+            border-left: 3px solid var(--accent);
+            border-radius: 6px;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+
+        details.group:hover {
+            background: #d6eaf8;
+            box-shadow: 0 0 0 1px rgba(52, 152, 219, 0.35);
+        }
+
+        summary {
+            cursor: pointer;
+            padding: 7px 10px;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--ink);
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        summary::after {
+            content: '›';
+            font-size: 16px;
+            line-height: 1;
+            color: var(--accent-dark);
+            transition: transform 0.2s;
+        }
+
+        details[open] summary::after {
+            transform: rotate(90deg);
+        }
+
+        .group-body {
+            padding: 0 8px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .row {
+            display: flex;
+            gap: 6px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+            min-width: 50px;
+        }
+
+        .field > span {
+            font-size: 9px;
+            font-weight: 600;
+            color: #5a6b7b;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+
+        .field-static {
+            font-size: 12px;
+            font-weight: 700;
+            color: #33475b;
+            padding: 5px 0;
+            white-space: nowrap;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            padding: 5px 7px;
+            border: 1.5px solid var(--border);
+            border-radius: 5px;
+            font-size: 12px;
+            background: #fff;
+            color: #2c3e50;
+            width: 100%;
+        }
+
+        input[type="text"] {
+            flex: 3;
+            min-width: 100px;
+        }
+
+        input[type="number"] {
+            flex: none;
+            width: 54px;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.18);
+        }
+
+        .seg {
+            display: flex;
+            flex: 1;
+            min-width: 100px;
+            border: 1.5px solid var(--border);
+            border-radius: 5px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .seg button {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 6px 3px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #5a6b7b;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .seg button + button {
+            border-left: 1.5px solid var(--border);
+        }
+
+        .seg button.on {
+            background: var(--ink);
+            color: #fff;
+        }
+
+        .primary {
+            display: block;
+            width: 100%;
+            background: var(--accent-dark);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .primary:hover {
+            background: var(--ink);
+        }
+
+        .primary:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .preview {
+            flex: 1;
+            min-width: 260px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: sticky;
+            top: 12px;
+        }
+
+        .stamp {
+            width: 250px;
+            height: 250px;
+            position: relative;
+            margin: 10px 0 12px;
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid var(--ink);
+            transition: border-color 0.2s, border-width 0.2s, box-shadow 0.2s;
+        }
+
+        .ring.highlight {
+            border-color: #e74c3c;
+            box-shadow: 0 0 4px rgba(231, 76, 60, 0.3);
+        }
+
+        .ring-text {
+            position: absolute;
+            inset: 0;
+        }
+
+        .char {
+            position: absolute;
+            line-height: 1;
+            font-family: 'Times New Roman', Times, serif;
+            font-weight: bold;
+            color: var(--ink);
+            transition: color 0.2s, text-shadow 0.2s;
+        }
+
+        .ring-text.highlight .char {
+            color: #e74c3c;
+            text-shadow: 0 0 3px rgba(231, 76, 60, 0.25);
+        }
+
+        .stamp-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            color: var(--ink);
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: color 0.2s, text-shadow 0.2s;
+        }
+
+        .stamp-center.highlight {
+            color: #e74c3c;
+            text-shadow: 0 0 3px rgba(231, 76, 60, 0.25);
+        }
+
+        @media (max-width: 800px) {
+            .app {
+                flex-direction: column;
+            }
+
+            .preview {
+                position: static;
+                order: -1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Конструктор круглой печати организации</h1>
+            <div class="subtitle">Создайте и скачайте макет печати для официальных документов</div>
+        </header>
+
+        <div class="app">
+            <div class="controls" id="controls"></div>
+
+            <div class="preview">
+                <div class="stamp" id="stamp">
+                    <div class="stamp-center">
+                        <div id="centerLine1Display"></div>
+                        <div id="centerLine2Display"></div>
+                    </div>
+                </div>
+                <button class="primary" id="downloadBtn">Скачать как изображение</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const INK = '#1a5276';
+        const CENTER = 125;
+
+        const ringTexts = [
+            {
+                title: 'Первый текст по кругу (360°)', open: true,
+                text: '*  12345, Область, г. Город, ул. Улица, дом. ДД, офис № 001',
+                size: 18, radius: 105, radiusMin: 80, radiusMax: 130,
+                angle: 77, dir: 'cw', stretch: true
+            },
+            {
+                title: 'Второй текст по кругу (360°)',
+                text: 'ИНН 1234567890',
+                size: 14, radius: 86, radiusMin: 72, radiusMax: 125,
+                angle: 125, dir: 'ccw', stretch: false
+            },
+            {
+                title: 'Третий текст по кругу (360°)',
+                text: 'ОГРН 1206500000134',
+                size: 14, radius: 82, radiusMin: 65, radiusMax: 115,
+                angle: -155, dir: 'cw', stretch: false
+            }
+        ];
+
+        const centerLines = [
+            { displayId: 'centerLine1Display', label: 'Первая строка центра', placeholder: 'ПЕЧАТЬ', text: 'О О О', size: 20 },
+            { displayId: 'centerLine2Display', label: 'Вторая строка центра', placeholder: 'ОБРАЗЕЦ', text: '«РОМАШКА»', size: 20 }
+        ];
+
+        const circleRows = [
+            { name: 'Внешний', size: 100, thick: 2 },
+            { name: 'Промежуточный', size: 97, thick: 2 },
+            { name: 'Внутренний', size: 77, thick: 2 }
+        ];
+
+        const stampEl = document.getElementById('stamp');
+        const controlsEl = document.getElementById('controls');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        const measureCtx = document.createElement('canvas').getContext('2d');
+        const charWidth = (ch, fs) => {
+            measureCtx.font = `bold ${fs}px "Times New Roman", Times, serif`;
+            return Math.max(measureCtx.measureText(ch || ' ').width, 1);
+        };
+
+        function el(tag, cls) {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            return e;
+        }
+
+        function field(caption, control) {
+            const f = el('label', 'field');
+            const s = el('span');
+            s.textContent = caption;
+            f.append(s, control);
+            return f;
+        }
+
+        function numInput(value, min, max, onChange) {
+            const i = document.createElement('input');
+            i.type = 'number';
+            i.value = value;
+            i.min = min;
+            i.max = max;
+            i.addEventListener('input', () => onChange(parseFloat(i.value) || 0));
+            return i;
+        }
+
+        function seg(options, current, onPick) {
+            const box = el('div', 'seg');
+            options.forEach(o => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = o.label;
+                b.classList.toggle('on', o.v === current);
+                b.addEventListener('click', () => {
+                    box.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+                    b.classList.add('on');
+                    onPick(o.v);
+                });
+                box.appendChild(b);
+            });
+            return box;
+        }
+
+        function group(title, isOpen) {
+            const d = el('details', 'group');
+            d.open = !!isOpen;
+            const s = el('summary');
+            s.textContent = title;
+            const body = el('div', 'group-body');
+            d.append(s, body);
+            controlsEl.appendChild(d);
+            return { d, body };
+        }
+
+        function bindHover(details, target) {
+            details.addEventListener('pointerenter', () => target.classList.add('highlight'));
+            details.addEventListener('pointerleave', () => target.classList.remove('highlight'));
+        }
+
+        function buildRingTextGroups() {
+            ringTexts.forEach((cfg, idx) => {
+                cfg.box = el('div', 'ring-text');
+                stampEl.insertBefore(cfg.box, stampEl.querySelector('.stamp-center'));
+
+                const { d, body } = group(cfg.title, idx === 0);
+                bindHover(d, cfg.box);
+
+                const textInput = document.createElement('input');
+                textInput.type = 'text';
+                textInput.value = cfg.text;
+                textInput.placeholder = 'Текст по кругу';
+                textInput.addEventListener('input', () => { cfg.text = textInput.value; render(); });
+
+                const rowTop = el('div', 'row');
+                rowTop.append(
+                    field('Текст', textInput),
+                    field('Размер', numInput(cfg.size, 8, 32, v => { cfg.size = v; render(); })),
+                    field('Радиус', numInput(cfg.radius, cfg.radiusMin, cfg.radiusMax, v => { cfg.radius = v; render(); }))
+                );
+
+                const rowBottom = el('div', 'row');
+                rowBottom.append(
+                    field('Угол начала (°)', numInput(cfg.angle, -360, 360, v => { cfg.angle = v; render(); })),
+                    field('Направление', seg(
+                        [{ v: 'cw', label: 'По часовой' }, { v: 'ccw', label: 'Против час.' }],
+                        cfg.dir, v => { cfg.dir = v; render(); }
+                    )),
+                    field('Заполнение', seg(
+                        [{ v: true, label: 'На 360°' }, { v: false, label: 'Свободно' }],
+                        cfg.stretch, v => { cfg.stretch = v; render(); }
+                    ))
+                );
+
+                body.append(rowTop, rowBottom);
+            });
+        }
+
+        function buildCenterGroup() {
+            const { d, body } = group('Центральный текст', true);
+            const centerEl = stampEl.querySelector('.stamp-center');
+            bindHover(d, centerEl);
+            centerLines.forEach(line => {
+                line.el = document.getElementById(line.displayId);
+
+                const textInput = document.createElement('input');
+                textInput.type = 'text';
+                textInput.value = line.text;
+                textInput.placeholder = line.placeholder;
+                textInput.addEventListener('input', () => { line.text = textInput.value; render(); });
+
+                const row = el('div', 'row');
+                row.append(
+                    field(line.label, textInput),
+                    field('Размер', numInput(line.size, 8, 40, v => { line.size = v; render(); }))
+                );
+                body.appendChild(row);
+            });
+        }
+
+        function buildCirclesGroup() {
+            const { d, body } = group('Круги печати', true);
+            d.addEventListener('pointerenter', () => circleRows.forEach(r => r.el.classList.add('highlight')));
+            d.addEventListener('pointerleave', () => circleRows.forEach(r => r.el.classList.remove('highlight')));
+            circleRows.forEach(row => {
+                row.el = el('div', 'ring');
+                stampEl.insertBefore(row.el, stampEl.firstChild);
+
+                const nameField = el('label', 'field');
+                const cap = el('span');
+                cap.textContent = 'Круг';
+                const name = el('div', 'field-static');
+                name.textContent = row.name;
+                nameField.append(cap, name);
+
+                const r = el('div', 'row');
+                r.append(
+                    nameField,
+                    field('Размер (%)', numInput(row.size, 40, 120, v => { row.size = v; render(); })),
+                    field('Толщина (px)', numInput(row.thick, 1, 10, v => { row.thick = v; render(); }))
+                );
+                body.appendChild(r);
+            });
+        }
+
+        function renderCircles() {
+            circleRows.forEach(c => {
+                c.el.style.width = c.size + '%';
+                c.el.style.height = c.size + '%';
+                c.el.style.top = (100 - c.size) / 2 + '%';
+                c.el.style.left = (100 - c.size) / 2 + '%';
+                c.el.style.borderWidth = c.thick + 'px';
+            });
+        }
+
+        function renderCenter() {
+            centerLines.forEach(l => {
+                l.el.textContent = l.text;
+                l.el.style.fontSize = l.size + 'px';
+            });
+        }
+
+        function renderRingText(cfg) {
+            cfg.box.innerHTML = '';
+            if (!cfg.text) return;
+
+            const fs = cfg.size;
+            const R = cfg.radius;
+            const track = fs * 0.12;
+            const chars = [...cfg.text];
+            const arcs = chars.map(ch => (charWidth(ch, fs) + track) / R * 180 / Math.PI);
+            const totalArc = arcs.reduce((a, b) => a + b, 0);
+            const k = cfg.stretch && totalArc > 0 ? 360 / totalArc : 1;
+            const sign = cfg.dir === 'cw' ? 1 : -1;
+            const base = cfg.dir === 'cw' ? 90 : -90;
+
+            let angle = cfg.angle;
+            chars.forEach((ch, i) => {
+                const c = el('div', 'char');
+                c.textContent = ch;
+                c.style.fontSize = fs + 'px';
+                const rad = angle * Math.PI / 180;
+                c.style.left = CENTER + R * Math.cos(rad) + 'px';
+                c.style.top = CENTER + R * Math.sin(rad) + 'px';
+                c.style.transform = `translate(-50%,-50%) rotate(${angle + base}deg)`;
+                cfg.box.appendChild(c);
+                angle += sign * arcs[i] * k;
+            });
+        }
+
+        function render() {
+            renderCircles();
+            renderCenter();
+            ringTexts.forEach(renderRingText);
+        }
+
+        const CRC_TABLE = (() => {
+            const t = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                t[n] = c;
+            }
+            return t;
+        })();
+
+        function crc32(bytes) {
+            let c = 0xFFFFFFFF;
+            for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+            return (c ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        function injectDPI(pngBuf, dpi) {
+            const src = new Uint8Array(pngBuf);
+            const ppu = Math.round(dpi / 0.0254);
+
+            const typeBytes = new Uint8Array([0x70, 0x48, 0x59, 0x73]);
+            const dataBytes = new Uint8Array(9);
+            dataBytes[0] = (ppu >>> 24) & 0xFF;
+            dataBytes[1] = (ppu >>> 16) & 0xFF;
+            dataBytes[2] = (ppu >>> 8) & 0xFF;
+            dataBytes[3] = ppu & 0xFF;
+            dataBytes[4] = (ppu >>> 24) & 0xFF;
+            dataBytes[5] = (ppu >>> 16) & 0xFF;
+            dataBytes[6] = (ppu >>> 8) & 0xFF;
+            dataBytes[7] = ppu & 0xFF;
+            dataBytes[8] = 1;
+
+            const crcInput = new Uint8Array(13);
+            crcInput.set(typeBytes, 0);
+            crcInput.set(dataBytes, 4);
+            const crc = crc32(crcInput);
+            const crcBytes = new Uint8Array([
+                (crc >>> 24) & 0xFF, (crc >>> 16) & 0xFF,
+                (crc >>> 8) & 0xFF, crc & 0xFF
+            ]);
+
+            const lenBytes = new Uint8Array([0, 0, 0, 9]);
+            const chunk = new Uint8Array(4 + 4 + 9 + 4);
+            chunk.set(lenBytes, 0);
+            chunk.set(typeBytes, 4);
+            chunk.set(dataBytes, 8);
+            chunk.set(crcBytes, 17);
+
+            let ihdrEnd = 8;
+            while (ihdrEnd < src.length - 12) {
+                const len = (src[ihdrEnd] << 24 | src[ihdrEnd+1] << 16 | src[ihdrEnd+2] << 8 | src[ihdrEnd+3]) >>> 0;
+                const type = String.fromCharCode(src[ihdrEnd+4], src[ihdrEnd+5], src[ihdrEnd+6], src[ihdrEnd+7]);
+                ihdrEnd += 12 + len;
+                if (type === 'IHDR') break;
+            }
+
+            const out = new Uint8Array(src.length + chunk.length);
+            out.set(src.slice(0, ihdrEnd), 0);
+            out.set(chunk, ihdrEnd);
+            out.set(src.slice(ihdrEnd), ihdrEnd + chunk.length);
+            return out.buffer;
+        }
+
+        downloadBtn.addEventListener('click', async () => {
+            const oldLabel = downloadBtn.textContent;
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = 'Создание изображения...';
+            try {
+                const src = await html2canvas(stampEl, {
+                    backgroundColor: null,
+                    scale: 2,
+                    logging: false,
+                    useCORS: true
+                });
+
+                const TARGET_PX = Math.round(4 / 2.54 * 300);
+                const out = document.createElement('canvas');
+                out.width = TARGET_PX;
+                out.height = TARGET_PX;
+                const ctx = out.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(src, 0, 0, TARGET_PX, TARGET_PX);
+
+                const raw = await new Promise((resolve, reject) => {
+                    out.toBlob(blob => blob ? resolve(blob) : reject(new Error('toBlob failed')), 'image/png');
+                });
+                const buf = await raw.arrayBuffer();
+                const patched = injectDPI(buf, 300);
+                const blob = new Blob([patched], { type: 'image/png' });
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = 'pechat_4cm_300dpi.png';
+                link.href = url;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (err) {
+                console.error('Ошибка:', err);
+                alert('Ошибка: ' + (err.message || err));
+            } finally {
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = oldLabel;
+            }
+        });
+
+        buildCirclesGroup();
+        buildCenterGroup();
+        buildRingTextGroups();
+        render();
+    </script>
+</body>
+</html>
